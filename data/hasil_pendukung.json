@@ -1,0 +1,138 @@
+{
+  "catatan": "Dihasilkan otomatis oleh notebook fuzzy-individu (bagian 13). Dipakai oleh GUI (hasil clustering, tabel pemilihan k, dan statistik data).",
+  "dataset": {
+    "sumber": "Open-Meteo Air Quality API (model CAMS, bukan sensor lokal)",
+    "lokasi": "Kota Semarang",
+    "baris_per_jam": 34320,
+    "baris_harian": 1429,
+    "periode": "2023-01-01 s.d. 2026-11-29",
+    "jumlah_latih": 1000,
+    "jumlah_validasi": 214,
+    "jumlah_uji": 215
+  },
+  "hiperparameter": {
+    "m_fuzzy": 2.0,
+    "rentang_k": "2 s.d. 6",
+    "k_minimal_aturan": 3,
+    "toleransi_rmse": 0.01,
+    "epoch_hybrid": 200,
+    "learning_rate": 0.003,
+    "min_sigma": 0.02,
+    "epoch_terbaik": 52
+  },
+  "pusat_fcm_asli": [
+    [
+      40.686105870641114,
+      146.40431425666256,
+      28.83917006425043
+    ],
+    [
+      19.963942486961663,
+      87.63635353874339,
+      10.15754408182091
+    ],
+    [
+      28.502583308993916,
+      117.9215429741247,
+      18.64767748481881
+    ]
+  ],
+  "sigma_fcm_asli": [
+    [
+      7.653724095014342,
+      24.188469760146628,
+      12.685085082059503
+    ],
+    [
+      7.5719442456512,
+      18.535795967158222,
+      10.203586839798255
+    ],
+    [
+      6.302203609395932,
+      18.021808637754063,
+      10.331098677872097
+    ]
+  ],
+  "jumlah_hari_klaster": [
+    246,
+    321,
+    433
+  ],
+  "tabel_pemilihan_k": [
+    {
+      "k": 2,
+      "fpc": 0.7192264405648962,
+      "xie_beni": 0.287113434225379,
+      "iterasi": 27,
+      "rmse_valid": 7.448401123358937
+    },
+    {
+      "k": 3,
+      "fpc": 0.5858160730709397,
+      "xie_beni": 0.37854361945921455,
+      "iterasi": 44,
+      "rmse_valid": 7.41217132020224
+    },
+    {
+      "k": 4,
+      "fpc": 0.5000488751984293,
+      "xie_beni": 0.5459232045622587,
+      "iterasi": 49,
+      "rmse_valid": 7.4231332547619076
+    },
+    {
+      "k": 5,
+      "fpc": 0.44405892014669973,
+      "xie_beni": 0.5461418389413678,
+      "iterasi": 227,
+      "rmse_valid": 7.429388948216974
+    },
+    {
+      "k": 6,
+      "fpc": 0.4253732116059634,
+      "xie_beni": 0.4710103389718207,
+      "iterasi": 141,
+      "rmse_valid": 7.3823732436686935
+    }
+  ],
+  "statistik_data": {
+    "pm25": {
+      "rata": 29.41,
+      "std": 10.99,
+      "q1": 21.72,
+      "median": 28.8,
+      "q3": 36.18
+    },
+    "o3": {
+      "rata": 114.28,
+      "std": 28.44,
+      "q1": 95.54,
+      "median": 113.79,
+      "q3": 132.42
+    },
+    "so2": {
+      "rata": 19.05,
+      "std": 13.25,
+      "q1": 10.1,
+      "median": 17.18,
+      "q3": 25.73
+    }
+  },
+  "korelasi_target": {
+    "pm25": 0.661,
+    "pm10": 0.6,
+    "co": 0.127,
+    "no2": 0.359,
+    "so2": 0.362,
+    "o3": 0.254
+  },
+  "korelasi_pm25_hari_ini": {
+    "pm25": 1.0,
+    "pm10": 0.901,
+    "co": 0.217,
+    "no2": 0.411,
+    "so2": 0.466,
+    "o3": 0.458
+  }
+}

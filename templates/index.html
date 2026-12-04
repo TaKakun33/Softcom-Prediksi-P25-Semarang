@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prediksi PM2.5 Semarang · Fuzzy ANFIS</title>
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Prediksi PM2.5 besok di Kota Semarang dengan Fuzzy Sugeno, Fuzzy C-Means, dan Hybrid Learning (ANFIS).">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/gaya.css') }}">
+</head>
+<body>
+<main class="halaman">
+
+  <header class="kepala">
+    <span class="lencana-atas">Fuzzy Sugeno · FCM · ANFIS</span>
+    <h1>Prediksi <em>PM2.5 besok</em> di Kota Semarang</h1>
+    <p class="pengantar">Masukkan kadar PM2.5, O₃, dan SO₂ hari ini. Model fuzzy akan menunjukkan setiap tahap penalarannya,
+      mulai dari fuzzifikasi, kekuatan aturan, hingga hasil defuzzifikasi.</p>
+  </header>
+
+  <!-- ============ 1. MASUKAN  +  5. KEPUTUSAN AKHIR ============ -->
+  <section class="atas">
+    <div class="kartu masukan" aria-labelledby="j-masukan">
+      <div class="kepala-kartu"><h2 id="j-masukan">Masukan hari ini</h2><span class="petunjuk">satuan µg/m³</span></div>
+
+      <div class="chip-baris" role="group" aria-label="Contoh cepat">
+        {% for s in skenario %}<button type="button" class="chip" data-skenario="{{ loop.index0 }}">{{ s.nama }}</button>{% endfor %}
+      </div>
+
+      {% set judul = {'pm25': 'PM2.5', 'o3': 'O₃ (ozon)', 'so2': 'SO₂ (sulfur dioksida)'} %}
+      {% set bantu = {'pm25': 'partikel halus', 'o3': 'gas hasil reaksi sinar matahari', 'so2': 'gas dari pembakaran bahan bakar'} %}
+      {% for kol in model.kolom %}{% set j = loop.index0 %}
+      <div class="bidang">
+        <div class="bidang-atas">
+          <label for="angka-{{ kol }}">{{ judul[kol] }} <small>{{ bantu[kol] }}</small></label>
+          <span class="angka-kotak"><input type="number" id="angka-{{ kol }}" step="0.1" min="0" inputmode="decimal"><i>µg/m³</i></span>
+        </div>
+        <input type="range" id="geser-{{ kol }}" step="0.1" min="{{ '%.1f' % model.batas_min[j] }}" max="{{ '%.1f' % model.batas_maks[j] }}" aria-label="Geser {{ judul[kol] }}">
+        <div class="geser-batas"><span>{{ '%.1f' % model.batas_min[j] }}</span><span>rentang data latih</span><span>{{ '%.1f' % model.batas_maks[j] }}</span></div>
+      </div>
+      {% endfor %}
+
+      <p id="peringatan" class="catatan peringatan" hidden></p>
+      <p id="galat" class="catatan galat" role="alert" hidden></p>
+
+      <button id="tombolHitung" class="tombol" type="button">Hitung prediksi</button>
+      <p class="catatan-kecil">Hasil diperbarui saat tombol “Hitung prediksi” diklik (atau tekan Enter pada kolom angka).</p>
+    </div>
+
+    <div class="kartu keputusan" aria-live="polite" aria-labelledby="j-keputusan">
+      <div class="kepala-kartu"><h2 id="j-keputusan">Prediksi PM2.5 besok</h2></div>
+      <div class="angka-besar"><strong id="hasilAngka">–</strong><span>µg/m³ PM2.5</span></div>
+      <p><span id="lencana" class="lencana">–</span></p>
+      <p id="kalimat" class="kalimat">Menghitung…</p>
+      <p id="saran" class="saran"></p>
+      <p class="jujur">Rata-rata, perkiraan model meleset sekitar <b id="mae">–</b> µg/m³ dari kenyataan (pada data uji).
+        Anggap ini gambaran umum, bukan angka pasti.</p>
+    </div>
+  </section>
+
+  <!-- ============ 2. HASIL CLUSTERING ============ -->
+  <section class="kartu bagian" aria-labelledby="j-cluster">
+    <div class="kepala-kartu"><h2 id="j-cluster">Keanggotaan klaster FCM</h2><span class="petunjuk">jumlah = 1</span></div>
+    <p class="penjelasan">Dari {{ pendukung.dataset.jumlah_latih }} hari data latih, Fuzzy C-Means menemukan {{ model.k }} pola hari.
+      Satu hari boleh “agak mirip” beberapa pola sekaligus, jadi kemiripannya berupa persentase yang jika dijumlah menjadi 100%.</p>
+
+    <div class="donat">
+      <div class="kanvas donat-kanvas"><canvas id="grafikKlaster" aria-label="Keanggotaan klaster FCM masukan hari ini"></canvas></div>
+      <ul class="legenda tegak" id="legendaPola"></ul>
+    </div>
+    <p class="catatan-kecil">Posisi masukan terhadap pusat klaster hasil Fuzzy C-Means (m = {{ pendukung.hiperparameter.m_fuzzy }}) sebelum disetel Hybrid.</p>
+
+    <h3 class="sub-judul">Pusat klaster</h3>
+    <div class="dua">
+      <div class="tabel-gulir">
+        <table class="tabel" id="tabelPusat">
+          <thead><tr><th>Pola</th>{% for kol in model.kolom %}<th class="num">{{ {'pm25':'PM2.5','o3':'O₃','so2':'SO₂'}[kol] }}</th>{% endfor %}<th class="num">Jumlah hari</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div>
+        <div class="alat-grafik">
+          <label for="pilihPasangan" class="sr">Pilih pasangan variabel</label>
+          <select id="pilihPasangan">
+            <option value="0,1">PM2.5 × O₃</option>
+            <option value="0,2">PM2.5 × SO₂</option>
+            <option value="1,2">O₃ × SO₂</option>
+          </select>
+        </div>
+        <div class="kanvas"><canvas id="grafikPusat" aria-label="Posisi pusat klaster dan masukan hari ini"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. FUNGSI KEANGGOTAAN ============ -->
+  <section class="kartu bagian" aria-labelledby="j-mf">
+    <div class="kepala-kartu"><h2 id="j-mf">Posisi masukan pada fungsi keanggotaan</h2><span class="petunjuk">titik = μ masukan pada tiap aturan</span></div>
+    <p class="penjelasan">Setiap kurva menunjukkan derajat keanggotaan (0 sampai 1) sebuah angka terhadap satu pola.
+      Titik berwarna adalah posisi angka yang kamu isi. Kurva ini sudah disetel lewat Hybrid Learning.</p>
+    <ul class="legenda" id="legendaMF"></ul>
+    <div class="tiga">
+      {% for kol in model.kolom %}
+      <figure>
+        <figcaption>{{ {'pm25':'PM2.5','o3':'Ozon (O₃)','so2':'Sulfur dioksida (SO₂)'}[kol] }} <small>µg/m³</small></figcaption>
+        <div class="kanvas kecil"><canvas id="grafikMF-{{ kol }}"></canvas></div>
+      </figure>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ============ 4. HASIL INFERENSI ============ -->
+  <section class="kartu bagian" aria-labelledby="j-inferensi">
+    <div class="kepala-kartu"><h2 id="j-inferensi">Langkah inferensi fuzzy</h2><span class="petunjuk">Sugeno orde-1</span></div>
+    <p class="penjelasan" id="ceritaInferensi"></p>
+    <div class="tabel-gulir">
+      <table class="tabel" id="tabelInferensi">
+        <thead><tr><th>Pola</th><th>Pengaruh pada hasil</th><th class="num">Tebakan pola ini</th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td colspan="2">Hasil akhir (rata-rata berbobot)</td><td class="num" id="totalHasil">–</td></tr></tfoot>
+      </table>
+    </div>
+
+    <details>
+      <summary>Lihat hitungan lengkapnya</summary>
+      <ol class="langkah">
+        <li><b>Fuzzifikasi.</b> Tiap angka diubah menjadi derajat keanggotaan Gaussian pada setiap pola.</li>
+        <li><b>Kekuatan aturan.</b> Derajat tiap variabel dikalikan (operator AND) menjadi w, lalu dinormalkan menjadi w̄.</li>
+        <li><b>Keluaran aturan.</b> y<sub>k</sub> = p₁·PM2.5 + p₂·O₃ + p₃·SO₂ + r.</li>
+        <li><b>Defuzzifikasi.</b> ŷ = Σ w̄<sub>k</sub> · y<sub>k</sub>.</li>
+      </ol>
+      <div class="tabel-gulir">
+        <table class="tabel rapat" id="tabelRinci">
+          <thead><tr><th>Aturan</th><th>JIKA</th><th class="num">μ PM2.5</th><th class="num">μ O₃</th><th class="num">μ SO₂</th><th class="num">w</th><th class="num">w̄</th><th class="num">y</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="catatan-kecil">Nama pola (Hari bersih, Hari biasa, Hari berpolusi) mengikuti klaster FCM awal. Label Rendah/Sedang/Tinggi pada kolom JIKA memakai pusat hasil Hybrid, sehingga urutan label PM2.5 pada dua aturan pertama bisa tampak tertukar.</p>
+    </details>
+  </section>
+
+  <footer class="kaki">
+    Data: {{ pendukung.dataset.sumber }}, {{ pendukung.dataset.periode }}. Kategori mengikuti ISPU (Permen LHK No. 14/2020).
+    Model dilatih pada data latih ({{ pendukung.dataset.jumlah_latih }} hari) dan diuji pada {{ pendukung.dataset.jumlah_uji }} hari terpisah.
+    Angka di luar rentang data latih tetap dihitung, tetapi kurang bisa diandalkan.
+  </footer>
+</main>
+
+<script id="konfigurasi" type="application/json">{{ konfig|tojson }}</script>
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

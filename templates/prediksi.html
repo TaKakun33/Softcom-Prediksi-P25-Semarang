@@ -1,0 +1,154 @@
+{% extends "dasar.html" %}
+{% block judul %}Prediksi{% endblock %}
+
+{% block isi %}
+<section class="hero">
+  <div class="wadah hero-isi">
+    <span class="lencana">Fuzzy Sugeno · FCM · ANFIS</span>
+    <h1>Prediksi <span class="teks-gradasi">PM2.5 besok</span> di Kota Semarang</h1>
+    <p>Masukkan kadar PM2.5, O₃, dan SO₂ hari ini. Model fuzzy akan menunjukkan setiap tahap penalarannya,
+       mulai dari fuzzifikasi, kekuatan aturan, hingga hasil defuzzifikasi.</p>
+  </div>
+</section>
+
+<div class="wadah">
+  <!-- ===== Baris 1: masukan + hasil ===== -->
+  <div class="kisi kisi-utama">
+    <section class="kartu" aria-labelledby="judulMasukan">
+      <div class="kartu-kepala">
+        <h2 id="judulMasukan">Masukan hari ini</h2>
+        <span class="petunjuk">satuan µg/m³</span>
+      </div>
+
+      <div class="skenario" role="group" aria-label="Skenario cepat">
+        {% for s in skenario %}
+        <button type="button" class="chip" data-skenario="{{ loop.index0 }}">{{ s.nama }}</button>
+        {% endfor %}
+      </div>
+
+      {% for kol in model.kolom %}
+      {% set j = loop.index0 %}
+      <div class="bidang" data-kolom="{{ kol }}">
+        <div class="bidang-baris">
+          <label for="angka-{{ kol }}">
+            {% if kol == 'pm25' %}PM2.5{% elif kol == 'o3' %}O₃ (ozon){% else %}SO₂ (sulfur dioksida){% endif %}
+          </label>
+          <input type="number" id="angka-{{ kol }}" class="input-angka" step="0.1" min="0" inputmode="decimal">
+        </div>
+        <input type="range" id="geser-{{ kol }}" class="geser" step="0.1"
+               min="{{ '%.1f' % model.batas_min[j] }}" max="{{ '%.1f' % model.batas_maks[j] }}"
+               aria-label="Geser nilai {{ kol }}">
+        <div class="geser-batas"><span>{{ model.batas_min[j]|desimal(1) }}</span><span>rentang data latih</span><span>{{ model.batas_maks[j]|desimal(1) }}</span></div>
+      </div>
+      {% endfor %}
+
+      <div id="peringatan" class="peringatan" hidden></div>
+      <div id="galat" class="galat" hidden></div>
+
+      <button id="tombolHitung" class="tombol tombol-utama tombol-penuh" type="button">Hitung prediksi</button>
+      <p class="catatan-kecil">Hasil diperbarui saat tombol “Hitung prediksi” diklik (atau tekan Enter pada kolom angka).</p>
+    </section>
+
+    <section class="kartu kartu-hasil" aria-live="polite" aria-labelledby="judulHasil">
+      <div class="kartu-kepala">
+        <h2 id="judulHasil">Prediksi PM2.5 besok</h2>
+        <span id="lencanaKategori" class="lencana-kategori">–</span>
+      </div>
+
+      <div class="hasil-utama">
+        <div class="hasil-angka"><span id="hasilAngka">–</span><small>µg/m³</small></div>
+        <div id="hasilSelisih" class="hasil-selisih">menunggu perhitungan…</div>
+      </div>
+
+      <div class="skala" aria-hidden="true">
+        <div class="skala-bar" id="skalaBar"></div>
+        <div class="skala-penanda" id="skalaPenanda"></div>
+        <div class="skala-label" id="skalaLabel"></div>
+      </div>
+      <p id="saranKategori" class="saran"></p>
+
+      <div class="mini-kisi">
+        <div class="mini"><span>Hari ini</span><strong id="miniHariIni">–</strong></div>
+        <div class="mini"><span>Aturan dominan</span><strong id="miniDominan">–</strong></div>
+        <div class="mini"><span>Pedoman WHO 2021</span><strong>15 µg/m³</strong></div>
+      </div>
+      <p class="catatan-kecil">Kategori mengacu pada ISPU (Permen LHK No. 14/2020) untuk PM2.5 rata-rata 24 jam.</p>
+    </section>
+  </div>
+
+  <!-- ===== Baris 2: langkah inferensi ===== -->
+  <section class="kartu" aria-labelledby="judulLangkah">
+    <div class="kartu-kepala">
+      <h2 id="judulLangkah">Langkah inferensi fuzzy</h2>
+      <span class="petunjuk">Sugeno orde-1</span>
+    </div>
+
+    <ol class="langkah">
+      <li><b>1 · Fuzzifikasi</b><span>Tiap masukan diubah menjadi derajat keanggotaan Gaussian pada setiap aturan.</span></li>
+      <li><b>2 · Kekuatan aturan</b><span>Operator AND = hasil kali keanggotaan, lalu dinormalisasi.</span></li>
+      <li><b>3 · Keluaran aturan</b><span>y<sub>k</sub> = p₁·PM2.5 + p₂·O₃ + p₃·SO₂ + r</span></li>
+      <li><b>4 · Defuzzifikasi</b><span>ŷ = Σ w̄<sub>k</sub> · y<sub>k</sub> (rata-rata terbobot).</span></li>
+    </ol>
+
+    <div class="tabel-gulir">
+      <table class="tabel" id="tabelInferensi">
+        <thead>
+          <tr>
+            <th>Aturan</th><th>Kondisi</th>
+            <th class="num">μ PM2.5</th><th class="num">μ O₃</th><th class="num">μ SO₂</th>
+            <th class="num">w</th><th class="num">w̄</th><th class="num">y aturan</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== Baris 3: grafik ===== -->
+  <div class="kisi kisi-dua">
+    <section class="kartu">
+      <div class="kartu-kepala"><h2>Kontribusi tiap aturan</h2><span class="petunjuk">w̄ (ternormalisasi)</span></div>
+      <div class="kanvas kanvas-sedang"><canvas id="grafikBobot"></canvas></div>
+    </section>
+    <section class="kartu">
+      <div class="kartu-kepala"><h2>Keanggotaan klaster FCM</h2><span class="petunjuk">jumlah = 1</span></div>
+      <div class="kanvas kanvas-sedang"><canvas id="grafikKlaster"></canvas></div>
+      <p class="catatan-kecil">Posisi masukan terhadap pusat klaster hasil Fuzzy C-Means (m = 2) sebelum disetel Hybrid.</p>
+    </section>
+  </div>
+
+  <section class="kartu">
+    <div class="kartu-kepala"><h2>Posisi masukan pada fungsi keanggotaan</h2><span class="petunjuk">titik = μ masukan pada tiap aturan</span></div>
+    <div class="kisi kisi-tiga">
+      {% for kol in model.kolom %}
+      <div>
+        <h3 class="sub-judul">{% if kol == 'pm25' %}PM2.5{% elif kol == 'o3' %}O₃{% else %}SO₂{% endif %}</h3>
+        <div class="kanvas kanvas-kecil"><canvas id="grafikMF-{{ kol }}"></canvas></div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ===== Riwayat ===== -->
+  <section class="kartu">
+    <div class="kartu-kepala">
+      <h2>Riwayat simulasi</h2>
+      <button class="tombol tombol-hantu tombol-kecil" id="tombolHapusRiwayat" type="button">Hapus riwayat</button>
+    </div>
+    <div class="tabel-gulir">
+      <table class="tabel" id="tabelRiwayat">
+        <thead><tr><th>Waktu</th><th class="num">PM2.5</th><th class="num">O₃</th><th class="num">SO₂</th><th class="num">Prediksi besok</th><th>Kategori</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="catatan-kecil" id="riwayatKosong">Belum ada simulasi. Riwayat disimpan di peramban Anda saja.</p>
+  </section>
+</div>
+{% endblock %}
+
+{% block konfigurasi %}
+<script id="konfigurasi" type="application/json">{{ konfig|tojson }}</script>
+{% endblock %}
+{% block skrip %}
+<script src="{{ url_for('static', filename='js/prediksi.js') }}"></script>
+{% endblock %}
