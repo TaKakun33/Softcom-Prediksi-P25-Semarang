@@ -15,7 +15,7 @@ from mesin_fuzzy import NAMA_TAMPIL, SATUAN, KATEGORI_ISPU, ModelFuzzy
 FOLDER_DASAR = Path(__file__).resolve().parent
 FOLDER_DATA = FOLDER_DASAR / "data"
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="public/static")
 app.json.ensure_ascii = False
 
 # Model dimuat sekali saat aplikasi dinyalakan

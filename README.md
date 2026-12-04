@@ -35,7 +35,8 @@ Buka http://127.0.0.1:5000
 │   ├── model_fuzzy.json      # model akhir Hybrid (notebook, bagian 12)
 │   └── hasil_pendukung.json  # pusat FCM, tabel pemilihan k, dll. (notebook, bagian 13)
 ├── templates/index.html
-├── static/ (css/gaya.css, js/app.js, js/vendor/chart.umd.js, img/favicon.svg)
+├── public/static/ (css, js, img: dilayani CDN Vercel; Flask static_folder diarahkan ke sini)
+├── .vercelignore
 └── dokumentasi/          # screenshot GUI (desktop dan HP)
 ```
 
@@ -52,3 +53,8 @@ Buka http://127.0.0.1:5000
 - Masukan di luar rentang data latih tetap dihitung, tetapi aplikasi menampilkan peringatan ekstrapolasi.
 - Kategori mengacu ISPU (Permen LHK No. P.14/MENLHK/PLB.3/7/2020) untuk PM2.5 24 jam.
 - Setelah notebook dijalankan ulang, timpa kedua file di `data/` lalu restart aplikasi.
+
+## Deploy ke Vercel
+1. Push repo ke GitHub (branch `main`).
+2. Buka vercel.com/new, import repo ini, Framework Preset otomatis **Flask**, lalu klik **Deploy**.
+3. Berkas statis ada di `public/static/` karena Vercel mengabaikan `static_folder` Flask dan melayani `public/` lewat CDN.
