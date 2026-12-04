@@ -22,11 +22,12 @@ app.json.ensure_ascii = False
 model = ModelFuzzy(FOLDER_DATA / "model_fuzzy.json", FOLDER_DATA / "hasil_pendukung.json")
 
 # Contoh skenario cepat. Nilainya dipilih dari rentang data latih dan dicek langsung ke model,
-# supaya PM2.5 besok jatuh di kategori ISPU yang berbeda (Baik, Sedang, Sedang atas, Tidak Sehat).
+# supaya PM2.5 besok jatuh di kategori ISPU yang berbeda (Baik, Sedang, Sedang, Tidak Sehat).
+# Nilai "Cukup tercemar" sama dengan screenshot di dokumentasi/ dan Subbab 5.4 laporan.
 SKENARIO = [
     {"nama": "Udara bersih", "nilai": {"pm25": 8.0, "o3": 80.0, "so2": 3.0}},         # besok ≈ 11,5 -> Baik
     {"nama": "Kondisi tipikal", "nilai": {"pm25": 28.8, "o3": 113.8, "so2": 17.2}},    # besok ≈ 29,0 -> Sedang
-    {"nama": "Cukup tercemar", "nilai": {"pm25": 45.0, "o3": 150.0, "so2": 40.0}},     # besok ≈ 39,2 -> Sedang (atas)
+    {"nama": "Cukup tercemar", "nilai": {"pm25": 36.2, "o3": 132.4, "so2": 25.7}},   # besok ≈ 34,5 -> Sedang
     {"nama": "Episode polusi", "nilai": {"pm25": 78.0, "o3": 150.0, "so2": 120.0}},    # besok ≈ 59,1 -> Tidak Sehat
 ]
 
