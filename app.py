@@ -21,12 +21,13 @@ app.json.ensure_ascii = False
 # Model dimuat sekali saat aplikasi dinyalakan
 model = ModelFuzzy(FOLDER_DATA / "model_fuzzy.json", FOLDER_DATA / "hasil_pendukung.json")
 
-# Contoh skenario cepat (kuartil data latih pada notebook)
+# Contoh skenario cepat. Nilainya dipilih dari rentang data latih dan dicek langsung ke model,
+# supaya PM2.5 besok jatuh di kategori ISPU yang berbeda (Baik, Sedang, Sedang atas, Tidak Sehat).
 SKENARIO = [
-    {"nama": "Udara bersih", "nilai": {"pm25": 21.7, "o3": 95.5, "so2": 10.1}},
-    {"nama": "Kondisi tipikal", "nilai": {"pm25": 28.8, "o3": 113.8, "so2": 17.2}},
-    {"nama": "Cukup tercemar", "nilai": {"pm25": 36.2, "o3": 132.4, "so2": 25.7}},
-    {"nama": "Episode polusi", "nilai": {"pm25": 55.0, "o3": 170.0, "so2": 60.0}},
+    {"nama": "Udara bersih", "nilai": {"pm25": 8.0, "o3": 80.0, "so2": 3.0}},         # besok ≈ 11,5 -> Baik
+    {"nama": "Kondisi tipikal", "nilai": {"pm25": 28.8, "o3": 113.8, "so2": 17.2}},    # besok ≈ 29,0 -> Sedang
+    {"nama": "Cukup tercemar", "nilai": {"pm25": 45.0, "o3": 150.0, "so2": 40.0}},     # besok ≈ 39,2 -> Sedang (atas)
+    {"nama": "Episode polusi", "nilai": {"pm25": 78.0, "o3": 150.0, "so2": 120.0}},    # besok ≈ 59,1 -> Tidak Sehat
 ]
 
 
